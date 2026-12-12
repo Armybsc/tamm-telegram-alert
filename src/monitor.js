@@ -76,18 +76,37 @@ try {
     const price = Number(formatEther(collateral)) / Number(formatUnits(tokens, 6));
     if (Number.isFinite(price) && price > 0) {
       const previous = Number(state.lastCurvePriceEth || 0);
+      const ethUsdResponse = await fetch("https://api.coinbase.com/v2/exchange-rates?currency=ETH");
+      if (!ethUsdResponse.ok) throw new Error(`ETH/USD price API error: ${ethUsdResponse.status}`);
+      const ethUsdData = await ethUsdResponse.json();
+      const ethUsd = Number(ethUsdData?.data?.rates?.USD);
+      if (!Number.isFinite(ethUsd) || ethUsd <= 0) throw new Error("Invalid ETH/USD rate from Coinbase");
+      const priceUsd = price * ethUsd;
       const priceText = price.toExponential(8);
       const progressText = (Number(progress) / 100).toFixed(2);
       await notify(`💹 tAMM CURRENT PRICE
+Price: ${priceUsd.toFixed(8)} USD per tAMM
 Price: ${priceText} ETH per tAMM
+ETH/USD: ${ethUsd.toFixed(2)}
 Curve progress: ${progressText}%
 Network: GIWA Sepolia
-Source: bonding-curve virtual reserves (estimate)`);
+Source: bonding-curve virtual reserves × Coinbase ETH/USD (estimate)`);
+
+      const belowUsdThreshold = priceUsd <= 4;
+      if (belowUsdThreshold && state.lastBelowUsd4 !== true) {
+        await notify(`🚨 tAMM PRICE ALERT: $4 OR BELOW
+Current price: ${priceUsd.toFixed(8)} USD per tAMM
+Threshold: $4.00
+ETH/USD: ${ethUsd.toFixed(2)}
+Network: GIWA Sepolia`);
+      }
+      state.lastBelowUsd4 = belowUsdThreshold;
+
       if (previous > 0) {
         const change = ((price - previous) / previous) * 100;
         if (Math.abs(change) >= priceChangeLimit) {
           await notify(`📈 tAMM price changed ${change >= 0 ? "+" : ""}${change.toFixed(2)}% since previous check
-Current price: ${priceText} ETH per tAMM`);
+Current price: ${priceUsd.toFixed(8)} USD (${priceText} ETH)`);
         }
       }
       state.lastCurvePriceEth = price;
