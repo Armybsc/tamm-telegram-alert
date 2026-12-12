@@ -22,6 +22,7 @@ const curveAbi = parseAbi([
 const fs = await import("node:fs/promises");
 const path = ".state/monitor.json";
 const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "10000") * 1e6));
+const buySellThreshold = 50_000n * 1_000_000n;
 const priceChangeLimit = Number(process.env.PRICE_CHANGE_PCT || "5");
 
 async function notify(message) {
@@ -52,10 +53,21 @@ if (fromBlock <= safeToBlock) {
   for (const log of logs) {
     const { from, to, value } = log.args;
     transferVolume += value;
-    if (value >= whaleThreshold) {
-      const amount = formatUnits(value, 6);
+    const amount = Number(formatUnits(value, 6)).toLocaleString("en-US");
+    const fromIsCurve = from?.toLowerCase() === CURVE.toLowerCase();
+    const toIsCurve = to?.toLowerCase() === CURVE.toLowerCase();
+
+    if (value >= buySellThreshold && fromIsCurve) {
       await notify(
-        `🐋 tAMM whale transfer\nAmount: ${Number(amount).toLocaleString("en-US")} tAMM\nFrom: ${from}\nTo: ${to}\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
+        `🟢 tAMM BUY ALERT\nAmount: ${amount} tAMM\nBuyer: ${to}\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
+      );
+    } else if (value >= buySellThreshold && toIsCurve) {
+      await notify(
+        `🔴 tAMM SELL ALERT\nAmount: ${amount} tAMM\nSeller: ${from}\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
+      );
+    } else if (value >= whaleThreshold && !fromIsCurve && !toIsCurve) {
+      await notify(
+        `🐋 tAMM whale transfer\nAmount: ${amount} tAMM\nFrom: ${from}\nTo: ${to}\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
       );
     }
   }
