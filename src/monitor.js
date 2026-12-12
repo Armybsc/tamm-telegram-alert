@@ -59,8 +59,8 @@ if (fromBlock <= safeToBlock) {
       );
     }
   }
-  if (transferVolume > 0n) {
-    await notify(`📊 tAMM transfer activity\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is ERC-20 transfer volume, not verified swap volume.`);
+  if (transferVolume >= whaleThreshold) {
+    await notify(`📊 tAMM transfer activity (minimum 10,000 tAMM)\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume.`);
   }
   state.lastBlock = safeToBlock.toString();
 }
