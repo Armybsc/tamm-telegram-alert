@@ -21,7 +21,7 @@ const curveAbi = parseAbi([
 ]);
 const fs = await import("node:fs/promises");
 const path = ".state/monitor.json";
-const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "100000") * 1e6));
+const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "10000") * 1e6));
 const priceChangeLimit = Number(process.env.PRICE_CHANGE_PCT || "5");
 
 async function notify(message) {
