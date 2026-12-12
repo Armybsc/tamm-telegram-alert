@@ -1,0 +1,95 @@
+import { createPublicClient, http, parseAbi, formatUnits, formatEther } from "viem";
+import { defineChain } from "viem";
+
+const chain = defineChain({
+  id: 91342,
+  name: "GIWA Sepolia",
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: [process.env.GIWA_RPC_URL || "https://sepolia-rpc.giwa.io"] } },
+  testnet: true
+});
+const client = createPublicClient({ chain, transport: http() });
+
+const TOKEN = "0x10B3Cc2fc981277Ada576891CF649D0ABA768B06";
+const CURVE = "0x1FD82a1BeAff168BdeFC790EB0f1A50f7C53b978";
+const tokenAbi = parseAbi(["event Transfer(address indexed from, address indexed to, uint256 value)"]);
+const curveAbi = parseAbi([
+  "function virtualCollateralReserves() view returns (uint256)",
+  "function virtualTokenReserves() view returns (uint256)",
+  "function tradingStopped() view returns (bool)",
+  "function getCurveProgressBps() view returns (uint256)"
+]);
+const fs = await import("node:fs/promises");
+const path = ".state/monitor.json";
+const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "100000") * 1e6));
+const priceChangeLimit = Number(process.env.PRICE_CHANGE_PCT || "5");
+
+async function notify(message) {
+  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
+    console.log("[Telegram secrets missing; alert logged]\n" + message);
+    return;
+  }
+  const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text: message, disable_web_page_preview: true })
+  });
+  if (!response.ok) throw new Error(`Telegram API error: ${response.status} ${await response.text()}`);
+}
+
+await fs.mkdir(".state", { recursive: true });
+let state = {};
+try { state = JSON.parse(await fs.readFile(path, "utf8")); } catch {}
+const latest = await client.getBlockNumber();
+const fromBlock = state.lastBlock ? BigInt(state.lastBlock) + 1n : (latest > 1000n ? latest - 1000n : 0n);
+const safeToBlock = latest > 2n ? latest - 2n : latest;
+
+if (fromBlock <= safeToBlock) {
+  const logs = await client.getLogs({
+    address: TOKEN, event: tokenAbi[0], fromBlock, toBlock: safeToBlock
+  });
+  let transferVolume = 0n;
+  for (const log of logs) {
+    const { from, to, value } = log.args;
+    transferVolume += value;
+    if (value >= whaleThreshold) {
+      const amount = formatUnits(value, 6);
+      await notify(
+        `🐋 tAMM whale transfer\nAmount: ${Number(amount).toLocaleString("en-US")} tAMM\nFrom: ${from}\nTo: ${to}\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
+      );
+    }
+  }
+  if (transferVolume > 0n) {
+    await notify(`📊 tAMM transfer activity\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is ERC-20 transfer volume, not verified swap volume.`);
+  }
+  state.lastBlock = safeToBlock.toString();
+}
+
+try {
+  const [collateral, tokens, stopped, progress] = await Promise.all([
+    client.readContract({ address: CURVE, abi: curveAbi, functionName: "virtualCollateralReserves" }),
+    client.readContract({ address: CURVE, abi: curveAbi, functionName: "virtualTokenReserves" }),
+    client.readContract({ address: CURVE, abi: curveAbi, functionName: "tradingStopped" }),
+    client.readContract({ address: CURVE, abi: curveAbi, functionName: "getCurveProgressBps" })
+  ]);
+  if (!stopped && tokens > 0n) {
+    const price = Number(formatEther(collateral)) / Number(formatUnits(tokens, 6));
+    if (Number.isFinite(price) && price > 0) {
+      const previous = Number(state.lastCurvePriceEth || 0);
+      if (previous > 0) {
+        const change = ((price - previous) / previous) * 100;
+        if (Math.abs(change) >= priceChangeLimit) {
+          await notify(`📈 tAMM curve price moved ${change >= 0 ? "+" : ""}${change.toFixed(2)}%\nSpot estimate: ${price.toExponential(6)} ETH per tAMM\nCurve progress: ${(Number(progress) / 100).toFixed(2)}%\nGIWA Sepolia · bonding-curve estimate`);
+        }
+      }
+      state.lastCurvePriceEth = price;
+    }
+  } else {
+    console.log("Bonding curve is stopped/migrated; curve price alerts paused pending live pool integration.");
+  }
+} catch (error) {
+  console.warn("Curve price read unavailable:", error.message);
+}
+
+await fs.writeFile(path, JSON.stringify(state, null, 2));
+console.log(`Processed through block ${state.lastBlock || "unchanged"}; latest block ${latest}.`);
