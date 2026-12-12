@@ -76,10 +76,18 @@ try {
     const price = Number(formatEther(collateral)) / Number(formatUnits(tokens, 6));
     if (Number.isFinite(price) && price > 0) {
       const previous = Number(state.lastCurvePriceEth || 0);
+      const priceText = price.toExponential(8);
+      const progressText = (Number(progress) / 100).toFixed(2);
+      await notify(`💹 tAMM CURRENT PRICE
+Price: ${priceText} ETH per tAMM
+Curve progress: ${progressText}%
+Network: GIWA Sepolia
+Source: bonding-curve virtual reserves (estimate)`);
       if (previous > 0) {
         const change = ((price - previous) / previous) * 100;
         if (Math.abs(change) >= priceChangeLimit) {
-          await notify(`📈 tAMM curve price moved ${change >= 0 ? "+" : ""}${change.toFixed(2)}%\nSpot estimate: ${price.toExponential(6)} ETH per tAMM\nCurve progress: ${(Number(progress) / 100).toFixed(2)}%\nGIWA Sepolia · bonding-curve estimate`);
+          await notify(`📈 tAMM price changed ${change >= 0 ? "+" : ""}${change.toFixed(2)}% since previous check
+Current price: ${priceText} ETH per tAMM`);
         }
       }
       state.lastCurvePriceEth = price;
