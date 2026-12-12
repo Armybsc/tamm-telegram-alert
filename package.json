@@ -1,0 +1,8 @@
+{
+  "name": "tamm-telegram-alert",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "monitor": "node src/monitor.js" },
+  "dependencies": { "viem": "^2.21.54" }
+}
