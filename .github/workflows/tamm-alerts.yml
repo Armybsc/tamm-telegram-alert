@@ -1,0 +1,45 @@
+name: tAMM Telegram Alerts
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tamm-telegram-alerts
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --package-lock-only && npm ci
+      - name: Restore monitor cursor
+        uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: tamm-state-${{ github.run_id }}
+          restore-keys: tamm-state-
+      - name: Run monitor
+        env:
+          GIWA_RPC_URL: https://sepolia-rpc.giwa.io
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WHALE_THRESHOLD: ${{ vars.WHALE_THRESHOLD || '100000' }}
+          PRICE_CHANGE_PCT: ${{ vars.PRICE_CHANGE_PCT || '5' }}
+        run: npm run monitor
+      - name: Save monitor cursor
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: tamm-state-${{ github.run_id }}
