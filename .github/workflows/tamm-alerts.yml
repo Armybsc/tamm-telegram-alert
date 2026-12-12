@@ -14,21 +14,30 @@ concurrency:
 
 jobs:
   monitor:
+    name: Monitor tAMM on GIWA Sepolia
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm install --package-lock-only && npm ci
-      - name: Restore monitor cursor
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Restore monitor state
         uses: actions/cache/restore@v4
         with:
           path: .state
-          key: tamm-state-${{ github.run_id }}
-          restore-keys: tamm-state-
-      - name: Run monitor
+          key: tamm-monitor-state-${{ github.run_id }}
+          restore-keys: |
+            tamm-monitor-state-
+
+      - name: Run tAMM monitor
         env:
           GIWA_RPC_URL: https://sepolia-rpc.giwa.io
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -36,9 +45,10 @@ jobs:
           WHALE_THRESHOLD: ${{ vars.WHALE_THRESHOLD || '100000' }}
           PRICE_CHANGE_PCT: ${{ vars.PRICE_CHANGE_PCT || '5' }}
         run: npm run monitor
-      - name: Save monitor cursor
+
+      - name: Save monitor state
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .state
-          key: tamm-state-${{ github.run_id }}
+          key: tamm-monitor-state-${{ github.run_id }}
