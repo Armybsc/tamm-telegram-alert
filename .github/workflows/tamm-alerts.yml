@@ -44,7 +44,7 @@ jobs:
           GIWA_RPC_URL: https://sepolia-rpc.giwa.io
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          WHALE_THRESHOLD: ${{ vars.WHALE_THRESHOLD || '10000' }}
+          WHALE_THRESHOLD: '50000'
           PRICE_CHANGE_PCT: ${{ vars.PRICE_CHANGE_PCT || '5' }}
         run: npm run monitor
 
