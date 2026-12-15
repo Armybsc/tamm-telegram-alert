@@ -12,8 +12,8 @@ Automated read-only monitoring for tAMM on **GIWA Sepolia**. Runs every five min
 
 ## Alerts
 
-1. **Whale transfers** — ERC-20 Transfer events at or above the configured threshold.
-2. **Transfer activity** — aggregate token transfer volume per polling window.
+1. **Whale transfers** — ERC-20 Transfer events at or above 50,000 tAMM.
+2. **Transfer activity** — aggregate token transfer volume per polling window; alerts at 50,000 tAMM or more.
 3. **Curve price movement** — estimated spot price from the bonding curve's virtual reserves, alerting when the percentage move reaches the configured threshold.
 
 Important: transfer volume is not the same as swap/trading volume. Curve price monitoring pauses when the curve is stopped or migrated. The monitor deliberately does not guess a pool address; post-migration pool price and actual swap volume need the live pool/router integration before they can be reported accurately.
@@ -26,7 +26,7 @@ In repository **Settings → Secrets and variables → Actions**, add:
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | Secret | Token from BotFather |
 | `TELEGRAM_CHAT_ID` | Secret | Your Telegram chat/group ID |
-| `WHALE_THRESHOLD` | Variable (optional) | Minimum tAMM amount; default `100000` |
+| Transfer alert threshold | Fixed | `50,000 tAMM` (whale and aggregate transfer alerts) |
 | `PRICE_CHANGE_PCT` | Variable (optional) | Price-change threshold in percent; default `5` |
 
 Then open **Actions → tAMM Telegram Alerts → Run workflow** to test. Scheduled runs follow every five minutes.
