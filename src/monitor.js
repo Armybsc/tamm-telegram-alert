@@ -21,7 +21,7 @@ const curveAbi = parseAbi([
 ]);
 const fs = await import("node:fs/promises");
 const path = ".state/monitor.json";
-const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "10000") * 1e6));
+const whaleThreshold = BigInt(Math.floor(Number(process.env.WHALE_THRESHOLD || "50000") * 1e6));
 const buySellThreshold = 50_000n * 1_000_000n;
 const priceChangeLimit = Number(process.env.PRICE_CHANGE_PCT || "5");
 
@@ -72,7 +72,7 @@ if (fromBlock <= safeToBlock) {
     }
   }
   if (transferVolume >= whaleThreshold) {
-    await notify(`📊 tAMM transfer activity (minimum 10,000 tAMM)\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume.`);
+    await notify(`📊 tAMM transfer activity (minimum 50,000 tAMM)\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume.`);
   }
   state.lastBlock = safeToBlock.toString();
 }
