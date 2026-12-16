@@ -42,15 +42,21 @@ await fs.mkdir(".state", { recursive: true });
 let state = {};
 try { state = JSON.parse(await fs.readFile(path, "utf8")); } catch {}
 const latest = await client.getBlockNumber();
-const fromBlock = state.lastBlock ? BigInt(state.lastBlock) + 1n : (latest > 1000n ? latest - 1000n : 0n);
+let fromBlock = state.lastBlock ? BigInt(state.lastBlock) + 1n : (latest > 1000n ? latest - 1000n : 0n);
 const safeToBlock = latest > 2n ? latest - 2n : latest;
+const maxCatchupBlocks = 5_000n;
+if (fromBlock <= safeToBlock && safeToBlock - fromBlock + 1n > maxCatchupBlocks) {
+  const skippedFrom = fromBlock;
+  fromBlock = safeToBlock - maxCatchupBlocks + 1n;
+  console.warn(`Backlog exceeded ${maxCatchupBlocks} blocks; skipping stale history ${skippedFrom}-${fromBlock - 1n} and resuming near the chain tip.`);
+}
 
 if (fromBlock <= safeToBlock) {
   // GIWA RPC rejects eth_getLogs ranges larger than 10,000 blocks.
   // Use inclusive chunks of at most 9,999 blocks.
   try {
     let transferVolume = 0n;
-    const chunkSize = 9_999n;
+    const chunkSize = 500n;
 
     for (let chunkFrom = fromBlock; chunkFrom <= safeToBlock; chunkFrom += chunkSize) {
       const chunkTo = chunkFrom + chunkSize - 1n < safeToBlock
