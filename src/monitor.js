@@ -46,35 +46,60 @@ const fromBlock = state.lastBlock ? BigInt(state.lastBlock) + 1n : (latest > 100
 const safeToBlock = latest > 2n ? latest - 2n : latest;
 
 if (fromBlock <= safeToBlock) {
-  const logs = await client.getLogs({
-    address: TOKEN, event: tokenAbi[0], fromBlock, toBlock: safeToBlock
-  });
-  let transferVolume = 0n;
-  for (const log of logs) {
-    const { from, to, value } = log.args;
-    transferVolume += value;
-    const amount = Number(formatUnits(value, 6)).toLocaleString("en-US");
-    const fromIsCurve = from?.toLowerCase() === CURVE.toLowerCase();
-    const toIsCurve = to?.toLowerCase() === CURVE.toLowerCase();
+  // GIWA RPC rejects eth_getLogs ranges larger than 10,000 blocks.
+  // Use inclusive chunks of at most 9,999 blocks.
+  try {
+    let transferVolume = 0n;
+    const chunkSize = 9_999n;
 
-    if (value >= buySellThreshold && fromIsCurve) {
+    for (let chunkFrom = fromBlock; chunkFrom <= safeToBlock; chunkFrom += chunkSize) {
+      const chunkTo = chunkFrom + chunkSize - 1n < safeToBlock
+        ? chunkFrom + chunkSize - 1n
+        : safeToBlock;
+      const logs = await client.getLogs({
+        address: TOKEN, event: tokenAbi[0], fromBlock: chunkFrom, toBlock: chunkTo
+      });
+
+      for (const log of logs) {
+        const { from, to, value } = log.args;
+        transferVolume += value;
+        const amount = Number(formatUnits(value, 6)).toLocaleString("en-US");
+        const fromIsCurve = from?.toLowerCase() === CURVE.toLowerCase();
+        const toIsCurve = to?.toLowerCase() === CURVE.toLowerCase();
+
+        if (value >= buySellThreshold && fromIsCurve) {
+          await notify(
+            "🟢 tAMM BUY ALERT\\nAmount: " + amount + " tAMM\\nBuyer: " + to +
+            "\\nMinimum: 50,000 tAMM\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+          );
+        } else if (value >= buySellThreshold && toIsCurve) {
+          await notify(
+            "🔴 tAMM SELL ALERT\\nAmount: " + amount + " tAMM\\nSeller: " + from +
+            "\\nMinimum: 50,000 tAMM\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+          );
+        } else if (value >= whaleThreshold && !fromIsCurve && !toIsCurve) {
+          await notify(
+            "🐋 tAMM whale transfer\\nAmount: " + amount + " tAMM\\nFrom: " + from +
+            "\\nTo: " + to + "\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+          );
+        }
+      }
+    }
+
+    if (transferVolume >= whaleThreshold) {
       await notify(
-        `🟢 tAMM BUY ALERT\nAmount: ${amount} tAMM\nBuyer: ${to}\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
-      );
-    } else if (value >= buySellThreshold && toIsCurve) {
-      await notify(
-        `🔴 tAMM SELL ALERT\nAmount: ${amount} tAMM\nSeller: ${from}\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
-      );
-    } else if (value >= whaleThreshold && !fromIsCurve && !toIsCurve) {
-      await notify(
-        `🐋 tAMM whale transfer\nAmount: ${amount} tAMM\nFrom: ${from}\nTo: ${to}\nTx: https://sepolia-explorer.giwa.io/tx/${log.transactionHash}`
+        "📊 tAMM transfer activity (minimum 50,000 tAMM)\\nBlock range: " +
+        fromBlock + "-" + safeToBlock + "\\nTransferred: " +
+        Number(formatUnits(transferVolume, 6)).toLocaleString("en-US") +
+        " tAMM\\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume."
       );
     }
+    state.lastBlock = safeToBlock.toString();
+  } catch (error) {
+    // Keep lastBlock unchanged so the incomplete range is retried next run.
+    // Price checks below still run independently.
+    console.warn("Transfer log scan incomplete; will retry from the last saved block:", error.message);
   }
-  if (transferVolume >= whaleThreshold) {
-    await notify(`📊 tAMM transfer activity (minimum 50,000 tAMM)\nBlock range: ${fromBlock}-${safeToBlock}\nTransferred: ${Number(formatUnits(transferVolume, 6)).toLocaleString("en-US")} tAMM\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume.`);
-  }
-  state.lastBlock = safeToBlock.toString();
 }
 
 try {
