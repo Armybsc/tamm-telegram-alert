@@ -69,18 +69,18 @@ if (fromBlock <= safeToBlock) {
 
         if (value >= buySellThreshold && fromIsCurve) {
           await notify(
-            "🟢 tAMM BUY ALERT\\nAmount: " + amount + " tAMM\\nBuyer: " + to +
-            "\\nMinimum: 50,000 tAMM\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+            "🟢 tAMM BUY ALERT\nAmount: " + amount + " tAMM\nBuyer: " + to +
+            "\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
           );
         } else if (value >= buySellThreshold && toIsCurve) {
           await notify(
-            "🔴 tAMM SELL ALERT\\nAmount: " + amount + " tAMM\\nSeller: " + from +
-            "\\nMinimum: 50,000 tAMM\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+            "🔴 tAMM SELL ALERT\nAmount: " + amount + " tAMM\nSeller: " + from +
+            "\nMinimum: 50,000 tAMM\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
           );
         } else if (value >= whaleThreshold && !fromIsCurve && !toIsCurve) {
           await notify(
-            "🐋 tAMM whale transfer\\nAmount: " + amount + " tAMM\\nFrom: " + from +
-            "\\nTo: " + to + "\\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
+            "🐋 tAMM whale transfer\nAmount: " + amount + " tAMM\nFrom: " + from +
+            "\nTo: " + to + "\nTx: https://sepolia-explorer.giwa.io/tx/" + log.transactionHash
           );
         }
       }
@@ -88,10 +88,10 @@ if (fromBlock <= safeToBlock) {
 
     if (transferVolume >= whaleThreshold) {
       await notify(
-        "📊 tAMM transfer activity (minimum 50,000 tAMM)\\nBlock range: " +
-        fromBlock + "-" + safeToBlock + "\\nTransferred: " +
+        "📊 tAMM transfer activity (minimum 50,000 tAMM)\nBlock range: " +
+        fromBlock + "-" + safeToBlock + "\nTransferred: " +
         Number(formatUnits(transferVolume, 6)).toLocaleString("en-US") +
-        " tAMM\\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume."
+        " tAMM\nNote: this is aggregate ERC-20 transfer volume in this block range, not verified swap volume."
       );
     }
     state.lastBlock = safeToBlock.toString();
