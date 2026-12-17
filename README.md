@@ -1,39 +1,39 @@
-# tAMM Telegram Alerts
+# GenLayer GEN Telegram Alerts
 
-Automated read-only monitoring for tAMM on **GIWA Sepolia**. Runs every five minutes with GitHub Actions.
+Read-only Telegram monitoring for the official GenLayer (GEN) ERC-20 token on Ethereum. GitHub Actions runs every five minutes.
 
-## Monitored contract
+## Monitored token
 
-- Chain: GIWA Sepolia (91342)
-- RPC: https://sepolia-rpc.giwa.io
-- Token: `0x10B3Cc2fc981277Ada576891CF649D0ABA768B06`
-- Bonding curve: `0x1FD82a1BeAff168BdeFC790EB0f1A50f7C53b978`
-- Token decimals: 6
+- Network: Ethereum Mainnet (Chain ID 1)
+- Token: `0x4242424228c275c5b44e24c53f081e9246025a2f`
+- Token decimals: 18
+- RPC: `https://ethereum-rpc.publicnode.com`
+- Explorer: https://etherscan.io/token/0x4242424228c275c5b44e24c53f081e9246025a2f
 
 ## Alerts
 
-1. **Whale transfers** — ERC-20 Transfer events at or above 50,000 tAMM.
-2. **Transfer activity** — aggregate token transfer volume per polling window; alerts at 50,000 tAMM or more.
-3. **Curve price movement** — estimated spot price from the bonding curve's virtual reserves, alerting when the percentage move reaches the configured threshold.
+1. **Current GEN/USD price** — fetched from CoinGecko on every scheduled run.
+2. **Price movement** — alert when the price changes by the configured percentage since the previous successful check; default 5%.
+3. **Whale transfers** — ERC-20 transfers of at least 50,000 GEN.
+4. **Aggregate transfer activity** — alert when aggregate transfer volume in a polling window reaches 50,000 GEN.
 
-Important: transfer volume is not the same as swap/trading volume. Curve price monitoring pauses when the curve is stopped or migrated. The monitor deliberately does not guess a pool address; post-migration pool price and actual swap volume need the live pool/router integration before they can be reported accurately.
+Transfer volume is not verified DEX swap volume. BUY/SELL alerts are not enabled because an Ethereum DEX pool address has not been verified for this deployment. The old GIWA bonding-curve price logic and obsolete $4 price floor have been removed.
 
 ## GitHub setup
 
-In repository **Settings → Secrets and variables → Actions**, add:
+In repository **Settings → Secrets and variables → Actions**, configure:
 
 | Name | Type | Value |
 |---|---|---|
-| `TELEGRAM_BOT_TOKEN` | Secret | Token from BotFather |
-| `TELEGRAM_CHAT_ID` | Secret | Your Telegram chat/group ID |
-| Transfer alert threshold | Fixed | `50,000 tAMM` (whale and aggregate transfer alerts) |
-| `PRICE_CHANGE_PCT` | Variable (optional) | Price-change threshold in percent; default `5` |
+| `TELEGRAM_BOT_TOKEN` | Secret | Telegram bot token from BotFather |
+| `TELEGRAM_CHAT_ID` | Secret | Telegram chat/group ID |
+| `PRICE_CHANGE_PCT` | Variable (optional) | Price movement threshold; default `5` |
 
-Then open **Actions → tAMM Telegram Alerts → Run workflow** to test. Scheduled runs follow every five minutes.
+The workflow runs every five minutes. You can also start it manually from **Actions → GenLayer GEN Telegram Alerts → Run workflow**.
 
-## State and safety
+## Safety and state
 
 - Read-only: no wallet, private key, approvals, or transactions are used.
-- A two-block confirmation buffer is used when reading transfer logs.
-- The last processed block and last curve price are persisted using GitHub Actions cache.
-- If Telegram credentials are absent, messages are printed to the workflow log instead of being sent.
+- Transfer logs use a two-block confirmation buffer and 500-block query chunks.
+- The last processed block and last observed GEN/USD price are persisted using GitHub Actions cache.
+- If Telegram credentials are absent, messages are printed to workflow logs instead of being sent.
