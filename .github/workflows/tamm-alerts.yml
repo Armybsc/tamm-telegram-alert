@@ -1,4 +1,4 @@
-name: tAMM Telegram Alerts
+name: GenLayer GEN Telegram Alerts
 
 on:
   push:
@@ -11,46 +11,41 @@ permissions:
   contents: read
 
 concurrency:
-  group: tamm-telegram-alerts
+  group: genlayer-gen-telegram-alerts
   cancel-in-progress: false
 
 jobs:
   monitor:
-    name: Monitor tAMM on GIWA Sepolia
+    name: Monitor GEN on Ethereum
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Restore monitor state
         uses: actions/cache/restore@v4
         with:
           path: .state
-          key: tamm-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-monitor-state-${{ github.run_id }}
           restore-keys: |
-            tamm-monitor-state-
-
-      - name: Run tAMM monitor
+            genlayer-gen-monitor-state-
+      - name: Run GEN monitor
         env:
-          GIWA_RPC_URL: https://sepolia-rpc.giwa.io
+          ETHEREUM_RPC_URL: https://ethereum-rpc.publicnode.com
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WHALE_THRESHOLD: '50000'
           PRICE_CHANGE_PCT: ${{ vars.PRICE_CHANGE_PCT || '5' }}
         run: npm run monitor
-
       - name: Save monitor state
         if: always()
         uses: actions/cache/save@v4
         with:
           path: .state
-          key: tamm-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-monitor-state-${{ github.run_id }}
