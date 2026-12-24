@@ -1,4 +1,4 @@
-name: GenLayer GEN + COOKIE Telegram Alerts
+name: GenLayer GEN Telegram Alerts
 
 on:
   push:
@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: genlayer-gen-cookie-telegram-alerts
+  group: genlayer-gen-telegram-alerts
   cancel-in-progress: false
 
 jobs:
   monitor:
-    name: Monitor GEN on Ethereum and COOKIE on Base
+    name: Monitor GEN on Ethereum
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,18 +32,15 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .state
-          key: genlayer-gen-cookie-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-monitor-state-${{ github.run_id }}
           restore-keys: |
-            genlayer-gen-cookie-monitor-state-
             genlayer-gen-monitor-state-
-      - name: Run GEN and COOKIE monitors
+      - name: Run GEN monitor
         env:
           ETHEREUM_RPC_URL: https://ethereum-rpc.publicnode.com
-          BASE_RPC_URL: https://base-rpc.publicnode.com
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WHALE_THRESHOLD: '50000'
-          COOKIE_WHALE_THRESHOLD: '50000'
           PRICE_CHANGE_PCT: ${{ vars.PRICE_CHANGE_PCT || '5' }}
         run: npm run monitor
       - name: Save monitor state
@@ -51,4 +48,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .state
-          key: genlayer-gen-cookie-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-monitor-state-${{ github.run_id }}
