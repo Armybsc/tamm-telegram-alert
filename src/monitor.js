@@ -61,7 +61,7 @@ try {
     xClient.readContract({ address: FADE, abi: fadeAbi, functionName: "symbol" }),
     xClient.getBlockNumber()
   ]);
-  const threshold = BigInt(Math.floor(Number(process.env.FADE_WHALE_THRESHOLD || "50000") * (10 ** Number(fadeDecimals))));
+  const threshold = BigInt(process.env.FADE_WHALE_THRESHOLD || "50000") * (10n ** BigInt(Number(fadeDecimals)));
   let xFrom = fadeState.lastBlock ? BigInt(fadeState.lastBlock) + 1n : (xLatest > 1000n ? xLatest - 1000n : 0n);
   const xSafeTo = xLatest > 2n ? xLatest - 2n : xLatest;
   const maxXCatchup = 5000n;
@@ -80,6 +80,7 @@ try {
     if (transferVolume >= threshold) await notify("📊 FADE TRANSFER ACTIVITY\nBlock range: " + xFrom + "-" + xSafeTo + "\nAggregate transferred: " + Number(formatUnits(transferVolume, Number(fadeDecimals))).toLocaleString("en-US") + " " + fadeSymbol + "\nMinimum alert: " + Number(process.env.FADE_WHALE_THRESHOLD || "50000") + " " + fadeSymbol + "\nNote: transfer volume is not verified DEX swap volume.");
     fadeState.lastBlock = xSafeTo.toString();
   }
+  state.fade = fadeState;
   const pairsResponse = await fetch("https://api.dexscreener.com/token-pairs/v1/x-layer/" + FADE);
   if (!pairsResponse.ok) throw new Error("DexScreener FADE API error: " + pairsResponse.status);
   const pairs = await pairsResponse.json();
