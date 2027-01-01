@@ -68,8 +68,8 @@ try {
   if (xFrom <= xSafeTo && xSafeTo - xFrom + 1n > maxXCatchup) xFrom = xSafeTo - maxXCatchup + 1n;
   if (xFrom <= xSafeTo) {
     let transferVolume = 0n;
-    for (let start = xFrom; start <= xSafeTo; start += 500n) {
-      const end = start + 499n < xSafeTo ? start + 499n : xSafeTo;
+    for (let start = xFrom; start <= xSafeTo; start += 100n) {
+      const end = start + 99n < xSafeTo ? start + 99n : xSafeTo;
       const logs = await xClient.getLogs({ address: FADE, event: fadeAbi[0], fromBlock: start, toBlock: end });
       for (const log of logs) {
         const { from, to, value } = log.args;
