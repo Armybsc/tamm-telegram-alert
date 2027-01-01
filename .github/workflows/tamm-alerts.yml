@@ -1,4 +1,4 @@
-name: GenLayer GEN Telegram Alerts
+name: GEN + FADE Telegram Alerts
 
 on:
   push:
@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: genlayer-gen-telegram-alerts
+  group: genlayer-gen-fade-telegram-alerts
   cancel-in-progress: false
 
 jobs:
   monitor:
-    name: Monitor GEN on Ethereum
+    name: Monitor GEN on Ethereum and FADE on X Layer
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,12 +32,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .state
-          key: genlayer-gen-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-fade-monitor-state-${{ github.run_id }}
           restore-keys: |
-            genlayer-gen-monitor-state-
+            genlayer-gen-fade-monitor-state-
       - name: Run GEN monitor
         env:
           ETHEREUM_RPC_URL: https://ethereum-rpc.publicnode.com
+          XLAYER_RPC_URL: https://rpc.xlayer.tech
+          FADE_WHALE_THRESHOLD: "50000"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WHALE_THRESHOLD: '50000'
