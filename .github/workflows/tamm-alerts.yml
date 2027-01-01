@@ -50,4 +50,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .state
-          key: genlayer-gen-monitor-state-${{ github.run_id }}
+          key: genlayer-gen-fade-monitor-state-${{ github.run_id }}
