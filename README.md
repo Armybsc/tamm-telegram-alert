@@ -1,6 +1,6 @@
-# GenLayer GEN Telegram Alerts
+# Telegram Token Alerts (GEN + FADE)
 
-Read-only Telegram monitoring for the official GenLayer (GEN) ERC-20 token on Ethereum. GitHub Actions runs every five minutes.
+Read-only Telegram monitoring for GenLayer (GEN) on Ethereum and FadePad (FADE) on X Layer. GitHub Actions runs every five minutes.
 
 ## Monitored token
 
@@ -9,6 +9,19 @@ Read-only Telegram monitoring for the official GenLayer (GEN) ERC-20 token on Et
 - Token decimals: 18
 - RPC: `https://ethereum-rpc.publicnode.com`
 - Explorer: https://etherscan.io/token/0x4242424228c275c5b44e24c53f081e9246025a2f
+
+## Additional token: FadePad (FADE)
+
+- Network: X Layer Mainnet (Chain ID 196)
+- Token: `0x2d75a31e7aa5149b4fd9633472640c083629fade`
+- Symbol/name: FADE / FadePad (resolved from the token contract)
+- RPC: `https://rpc.xlayer.tech`
+- Explorer: https://www.okx.com/web3/explorer/xlayer/address/0x2d75a31e7aa5149b4fd9633472640c083629fade
+- Current USD price, liquidity and 24h volume: DexScreener, selecting the highest-liquidity indexed pair
+- Price movement alert: default 5% since previous successful check
+- Whale and aggregate ERC-20 transfer alerts: default 50,000 FADE; decimals are read from the contract
+
+FADE transfer volume is not the same as DEX buy/sell volume. DexScreener market data is used for price/liquidity/24h volume; transfer events are read directly from X Layer RPC.
 
 ## Alerts
 
